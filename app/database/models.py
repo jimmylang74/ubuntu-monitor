@@ -126,6 +126,16 @@ class SchemaMeta(Base):
     value: Mapped[str] = mapped_column(Text)
 
 
+class Setting(Base):
+    """Application settings edited through the web UI (JSON payloads)."""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+    updated_at_ms: Mapped[int] = mapped_column(BigInteger)
+
+
 __all__ = [
     "Aggregate1h",
     "Aggregate1m",
@@ -136,4 +146,5 @@ __all__ = [
     "SCHEMA_VERSION",
     "Sample",
     "SchemaMeta",
+    "Setting",
 ]

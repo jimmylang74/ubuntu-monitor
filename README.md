@@ -44,6 +44,9 @@ APU 的 hwmon 功率通常已包含 CPU package，默认会从整机分项求和
 # 2. 安装只读 RAPL 辅助命令（一次性，需要 sudo）
 sudo ./scripts/install-rapl-helper.sh
 
+# 2b. 安装定时电源辅助命令（一次性，需要 sudo；定时开关机功能使用）
+sudo ./scripts/install-power-schedule.sh
+
 # 3. 环境诊断
 ./scripts/run.sh doctor
 
@@ -69,7 +72,7 @@ sudo ./scripts/install-service.sh
 
 服务启动后：
 
-- Web 界面：<http://localhost:8010/>（总览 / CPU / GPU / 能耗）
+- Web 界面：<http://localhost:8010/>（总览 / CPU / GPU / 能耗 / 定时电源）
 - 服务元数据：<http://localhost:8010/api>
 - 交互式 API 文档：<http://localhost:8010/docs>
 - 健康检查：<http://localhost:8010/health>
@@ -112,11 +115,41 @@ sudo apt install ./dist/power-monitor_0.1.0_amd64.deb
 `/var/lib/power-monitor/data/power_monitor.db`，旧历史数据需手动迁移。
 详见 [打包与安装说明](docs/PACKAGING.md)。
 
+## 定时开关机
+
+Web 页面「定时电源」（`/schedule`）可配置每日定时开机与定时关机，默认 **开机 06:00、
+关机 22:00，两者默认启用**。具体配置保存在数据库中，不写入 `config.yaml`。
+
+- **定时开机**：写入主板 RTC 硬件闹钟（`/sys/class/rtc/rtc0/wakealarm`，实现参考
+  `/usr/local/sbin/rtc-wakeup-06`：先清除旧闹钟，再 `rtcwake -m no -t <epoch>`）。
+  机器处于关机状态时到点由硬件上电。服务内置看门狗默认每 2 分钟校验一次：闹钟被内核
+  消耗、缺失或与配置不一致时自动重设；在页面上修改开机时间会**立即**重新设置。
+  关闭定时开机时会自动清除已设置的闹钟。
+- **定时关机**：由服务进程内**自维护的定时器**（asyncio 轮询墙钟，默认每 10 秒）触发，
+  **不依赖系统 cron**。到点执行关机指令；失败会自动重试（每 60 秒）并在页面提示。
+  服务停机期间错过的关机时刻不会在重启后补执行。支持：
+  - 取消自动关机（关闭开关，同时清除待执行的临时关机）；
+  - 临时更改关机时间：可设置一次性「临时关机」时刻（不影响每日计划，执行后自动恢复），
+    也可以随时直接修改每日关机时间（立即生效）。
+- **立即关机**：页面提供「立即关机」按钮（带确认框），调用 `POST /api/v1/power-schedule/shutdown-now`。
+- **权限**：设置闹钟与关机需要 root。服务以普通用户运行，通过限定命令的 `NOPASSWD`
+  sudoers 规则调用辅助脚本（与 RAPL helper 同一模式）：
+
+  ```bash
+  sudo ./scripts/install-power-schedule.sh   # 安装 helper + sudoers 规则（一次性）
+  ```
+
+  未安装辅助脚本时，页面会显示「Helper 不可用」及错误信息，其余功能不受影响。
+- **相关配置**（`config.yaml` 的 `power_schedule` 节）：`enabled` 总开关、`helper` 路径、
+  `rtc_device`、`check_interval`（看门狗周期，默认 120 s）、`shutdown_tick`（关机轮询周期，
+  默认 10 s）、`alarm_tolerance_s`（闹钟比对容差，默认 5 s）。
+- 闹钟的设置/清除、关机的执行与失败都会写入 `event_log` 表，可在数据库中审计。
+
 ## REST 与 WebSocket
 
 | 端点 | 说明 |
 |---|---|
-| `GET /`、`/cpu`、`/gpu`、`/energy` | Web UI 页面（Jinja2 模板 + 原生 ES modules） |
+| `GET /`、`/cpu`、`/gpu`、`/energy`、`/schedule` | Web UI 页面（Jinja2 模板 + 原生 ES modules） |
 | `GET /api` | 服务名、版本、API 与 WebSocket 入口 |
 | `GET /health` | 进程运行时间、采集器、数据库与外部电表状态；异常时返回 `degraded` |
 | `GET /api/v1/system` | 主机、GPU 可用性与最新快照时间 |
@@ -129,6 +162,9 @@ sudo apt install ./dist/power-monitor_0.1.0_amd64.deb
 | `GET /api/v1/energy/yearly?year=2026` | 指定年份 12 个月的能耗与费用，附可选年份列表；省略 `year` 时按本地时区取当前年份 |
 | `GET /api/v1/energy/weekly` / `monthly` / `summary` | 固定窗口与今日/昨日/7 天/30 天汇总 |
 | `GET /api/v1/config` | 当前生效配置（只读，不含敏感信息） |
+| `GET /api/v1/power-schedule` | 定时开关机配置与 RTC 闹钟/下次关机/ helper 状态 |
+| `PUT /api/v1/power-schedule` | 修改定时开关机配置（开机/关机时间、启用开关、临时关机），立即生效 |
+| `POST /api/v1/power-schedule/shutdown-now` | 立即关机（Web 页面会先弹确认框） |
 | `GET /api/v1/diagnostics` | RAPL 域/权限、NVML/AMD GPU 状态、采集器健康、表行数 |
 | `WS /ws/realtime` | 连接后收到 `hello` + 完整快照，之后每秒推送；20 s 无数据发 `ping` |
 

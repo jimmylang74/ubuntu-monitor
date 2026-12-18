@@ -50,6 +50,12 @@ configure)
     chmod 0755 "$LIBDIR/rapl-read"
     install -d -o root -g root -m 0755 /usr/local/lib/power-monitor
     ln -sfn "$LIBDIR/rapl-read" /usr/local/lib/power-monitor/rapl-read
+
+    # 3b. Scheduled power helper (RTC wake alarm + poweroff). Shares the same
+    #     sudoers conffile with the RAPL rule.
+    chown root:root "$LIBDIR/power-schedule"
+    chmod 0755 "$LIBDIR/power-schedule"
+    ln -sfn "$LIBDIR/power-schedule" /usr/local/lib/power-monitor/power-schedule
     if ! visudo -cf "$SUDOERS" >/dev/null 2>&1; then
         echo "power-monitor: invalid sudoers rule at $SUDOERS" >&2
         exit 1

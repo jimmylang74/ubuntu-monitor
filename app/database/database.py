@@ -74,6 +74,14 @@ class AppDatabase:
         except DatabaseUnavailable:
             pass
 
+    # ------------------------------------------------------------------ settings
+
+    def read_setting(self, key: str) -> str | None:
+        return self.ensure_open().get_setting(key)
+
+    def write_setting(self, key: str, value: str) -> None:
+        self.ensure_open().set_setting(key, value, datetime.now(UTC))
+
     # ------------------------------------------------------------------ status
 
     def status(self) -> dict[str, Any]:

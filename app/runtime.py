@@ -14,6 +14,7 @@ from app.services.collector_service import CollectorService
 from app.services.energy_service import EnergyService
 from app.services.history_service import HistoryService
 from app.services.meter_service import MeterService
+from app.services.power_schedule_service import PowerScheduleService
 from app.services.retention_service import RetentionService
 from app.services.statistics_service import StatisticsService
 from app.snapshot import Snapshot
@@ -35,6 +36,7 @@ class Runtime:
     retention: RetentionService
     history: HistoryService
     energy: EnergyService
+    schedule: PowerScheduleService
     started_at: datetime
 
     # ------------------------------------------------------------------ lifecycle
@@ -49,6 +51,7 @@ class Runtime:
         await self.meter.start()
         await self.statistics.start()
         await self.retention.start()
+        await self.schedule.start()
 
     async def stop(self) -> None:
         await self.retention.stop()
@@ -56,6 +59,7 @@ class Runtime:
         await self.meter.stop()
         await self.service.stop()
         await self.writer.stop()
+        await self.schedule.stop()
         self.database.close()
 
     # ------------------------------------------------------------------ views
@@ -92,5 +96,6 @@ def build_runtime(cfg: AppConfig) -> Runtime:
         retention=RetentionService(cfg, database),
         history=HistoryService(cfg, database),
         energy=EnergyService(cfg, database),
+        schedule=PowerScheduleService(cfg, database),
         started_at=datetime.now(UTC),
     )

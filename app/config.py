@@ -166,6 +166,27 @@ class HistoryConfig(_Base):
     max_points: int = Field(default=2000, ge=100)
 
 
+class PowerScheduleConfig(_Base):
+    """Scheduled power on/off.  User-facing settings live in the database;
+    this section only holds infrastructure knobs.
+
+    The RTC wakealarm watchdog runs every ``check_interval`` seconds; the
+    shutdown timer polls every ``shutdown_tick`` seconds so the machine goes
+    down within ``shutdown_tick`` of the configured time.  Both actions are
+    executed through the root helper (a scoped NOPASSWD sudoers rule, same
+    pattern as the RAPL helper); without it the feature degrades to a warning.
+    """
+
+    enabled: bool = True
+    helper: str = "/usr/local/lib/power-monitor/power-schedule"
+    rtc_device: str = "/dev/rtc0"
+    check_interval: float = Field(default=120.0, gt=0)
+    shutdown_tick: float = Field(default=10.0, gt=0)
+    # RTC alarms are compared with a tolerance so kernel/rtcwake rounding
+    # (observed +/-1s) does not trigger a rewrite loop.
+    alarm_tolerance_s: float = Field(default=5.0, gt=0)
+
+
 class AppConfig(_Base):
     server: ServerConfig = Field(default_factory=ServerConfig)
     collector: CollectorConfig = Field(default_factory=CollectorConfig)
@@ -176,6 +197,7 @@ class AppConfig(_Base):
     network: NetworkConfig = Field(default_factory=NetworkConfig)
     electricity: ElectricityConfig = Field(default_factory=ElectricityConfig)
     history: HistoryConfig = Field(default_factory=HistoryConfig)
+    power_schedule: PowerScheduleConfig = Field(default_factory=PowerScheduleConfig)
 
     source_path: Path | None = Field(default=None, exclude=True)
 

@@ -56,6 +56,7 @@ mkdir -p "$STAGE/DEBIAN" \
 
 install -m 0644 "$ROOT/scripts/package/requirements.lock.txt" "$LIBDIR/requirements.lock.txt"
 install -m 0755 "$ROOT/deploy/rapl-read" "$LIBDIR/rapl-read"
+install -m 0755 "$ROOT/deploy/power-schedule" "$LIBDIR/power-schedule"
 printf '%s\n' "$VERSION" > "$LIBDIR/version"
 
 # 3. Debian metadata and maintainer scripts.
@@ -80,7 +81,7 @@ gzip -c "$DEBIAN_DIR/changelog" > "$STAGE/usr/share/doc/power-monitor/changelog.
 if [[ -x "$ROOT/.venv/bin/python" ]]; then
     PM_CONFIG="$STAGE/etc/power-monitor/config.yaml" \
         "$ROOT/.venv/bin/python" -c \
-        'from app.config import load_config; import os; c = load_config(os.environ["PM_CONFIG"]); assert c.rapl.helper == "/usr/lib/power-monitor/rapl-read"; assert str(c.database_path).startswith("/")'
+        'from app.config import load_config; import os; c = load_config(os.environ["PM_CONFIG"]); assert c.rapl.helper == "/usr/lib/power-monitor/rapl-read"; assert c.power_schedule.helper == "/usr/lib/power-monitor/power-schedule"; assert str(c.database_path).startswith("/")'
 fi
 
 # 5. Build.

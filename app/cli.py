@@ -230,6 +230,11 @@ def check(cfg: AppConfig) -> int:
     )
     print(f"power: mode={cfg.power.mode} strict_estimate={cfg.power.strict_estimate} "
           f"other_components={other}")
+    schedule = cfg.power_schedule
+    helper = Path(schedule.helper)
+    print(f"power_schedule: enabled={schedule.enabled} helper={schedule.helper} "
+          f"exists={helper.is_file()} rtc={schedule.rtc_device} "
+          f"check_interval={schedule.check_interval}s shutdown_tick={schedule.shutdown_tick}s")
     return 0
 
 

@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Scoped root helper for scheduled power on/off (power-monitor).
+#
+# Installed as /usr/local/lib/power-monitor/power-schedule (or
+# /usr/lib/power-monitor/power-schedule in the .deb) together with a
+# NOPASSWD sudoers rule that authorises *only* this script.  Invoked by the
+# service as:  sudo -n power-schedule <command>
+#
+# Commands (fixed vocabulary; arguments are validated below):
+#   check [rtcN]           probe the RTC device and wakealarm sysfs node
+#   get   [rtcN]           print the current wakealarm epoch (0 when unset)
+#   set   <epoch> [rtcN]   arm the RTC alarm at the given Unix epoch
+#   clear [rtcN]           disarm the RTC alarm
+#   poweroff               shut the machine down
+#
+# `set` mirrors /usr/local/sbin/rtc-wakeup-06: clear any previous alarm, then
+# `rtcwake -m no -t <epoch>` (no change to the current power state).
+set -Eeuo pipefail
+
+RTCWAKE=/usr/sbin/rtcwake
+SYSTEMCTL=/usr/bin/systemctl
+SHUTDOWN=/usr/sbin/shutdown
+
+cmd="${1:-}"
+[[ $# -gt 0 ]] && shift
+
+device="rtc0"
+devnode="/dev/rtc0"
+sysfs="/sys/class/rtc/rtc0/wakealarm"
+
+# Validate and adopt an RTC device name (rtc0, rtc1, ...).
+set_device() {
+    device="${1:-rtc0}"
+    if [[ ! "$device" =~ ^rtc[0-9]+$ ]]; then
+        echo "ERROR: invalid RTC device '$device'" >&2
+        exit 2
+    fi
+    devnode="/dev/$device"
+    sysfs="/sys/class/rtc/$device/wakealarm"
+}
+
+case "$cmd" in
+    check)
+        set_device "${1:-}"
+        [[ -e "$devnode" ]] || { echo "ERROR: $devnode not found" >&2; exit 1; }
+        [[ -e "$sysfs" ]] || { echo "ERROR: $sysfs not found" >&2; exit 1; }
+        [[ -x "$RTCWAKE" ]] || { echo "ERROR: $RTCWAKE not found" >&2; exit 1; }
+        echo "ok: $devnode ready, wakealarm $sysfs"
+        ;;
+    get)
+        set_device "${1:-}"
+        if [[ -r "$sysfs" ]]; then
+            content="$(cat "$sysfs")"
+            echo "${content:-0}"   # kernel exposes an empty file when unset
+        else
+            echo 0
+        fi
+        ;;
+    set)
+        epoch="${1:-}"
+        [[ "$epoch" =~ ^[0-9]{9,12}$ ]] || { echo "ERROR: epoch must be a Unix timestamp, got '$epoch'" >&2; exit 2; }
+        set_device "${2:-}"
+        (( epoch > $(date +%s) )) || { echo "ERROR: epoch $epoch is not in the future" >&2; exit 1; }
+        [[ -e "$devnode" ]] || { echo "ERROR: $devnode not found" >&2; exit 1; }
+        [[ -w "$sysfs" ]] || { echo "ERROR: $sysfs not writable" >&2; exit 1; }
+        # Clear any previous alarm, then arm the new one without changing
+        # the current power state (same as rtc-wakeup-06).
+        echo 0 > "$sysfs" 2>/dev/null || true
+        "$RTCWAKE" -d "$devnode" -m no -t "$epoch"
+        echo "wake alarm armed: $(date -d "@$epoch" '+%F %T %Z') (epoch $epoch, $device)"
+        ;;
+    clear)
+        set_device "${1:-}"
+        if [[ -w "$sysfs" ]]; then echo 0 > "$sysfs"; fi
+        echo "wake alarm cleared ($device)"
+        ;;
+    poweroff)
+        if "$SYSTEMCTL" poweroff 2>/dev/null; then
+            echo "poweroff requested via systemctl"
+        else
+            "$SHUTDOWN" -h now
+            echo "poweroff requested via shutdown"
+        fi
+        ;;
+    *)
+        echo "usage: power-schedule {check|get|set <epoch>|clear|poweroff} [rtcN]" >&2
+        exit 2
+        ;;
+esac

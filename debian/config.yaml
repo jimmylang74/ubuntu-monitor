@@ -83,3 +83,16 @@ history:
   hourly_retention_days: 365
   cleanup_hour: 3
   max_points: 2000
+
+power_schedule:
+  # Master switch for scheduled power on/off.  The concrete times are
+  # configured in the web UI ("定时电源" page) and stored in the database.
+  enabled: true
+  # Package-owned helper. Must match /etc/sudoers.d/power-monitor-schedule.
+  helper: /usr/lib/power-monitor/power-schedule
+  rtc_device: /dev/rtc0
+  # RTC wakealarm watchdog cadence (seconds).
+  check_interval: 120
+  # Shutdown timer poll cadence (seconds); bounds shutdown-time precision.
+  shutdown_tick: 10
+  alarm_tolerance_s: 5

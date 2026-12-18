@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Power Schedule</p>
+      <h1>定时电源</h1>
+      <p class="muted" id="schedule-meta">加载中…</p>
+    </div>
+    <div class="heading-badges">
+      <span class="pill pill--muted" id="helper-pill">Helper —</span>
+      <span class="pill pill--muted" id="alarm-pill">RTC —</span>
+    </div>
+  </section>
+
+  <div class="alert alert--error" id="schedule-alert" hidden></div>
+
+  <section class="grid grid--2" aria-label="定时开机与定时关机">
+    <article class="card schedule-card">
+      <div class="card__head">
+        <div>
+          <p class="eyebrow">Wakeup</p>
+          <h2>定时开机（RTC 闹钟）</h2>
+        </div>
+        <label class="switch" for="wakeup-enabled">
+          <input type="checkbox" id="wakeup-enabled">
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__text">启用</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="wakeup-time">每天开机时间</label>
+        <input type="time" id="wakeup-time" class="time-input" step="60">
+      </div>
+
+      <dl class="kv kv--compact">
+        <dt>闹钟状态</dt><dd id="wakeup-alarm-state">—</dd>
+        <dt>当前 RTC 闹钟</dt><dd id="wakeup-alarm-now">—</dd>
+        <dt>下次开机</dt><dd id="wakeup-next">—</dd>
+      </dl>
+
+      <p class="muted small">
+        开机由主板 RTC 硬件闹钟触发；后台每 2 分钟校验一次，闹钟被消耗或配置变化时自动重设。
+      </p>
+      <div class="schedule-actions">
+        <button type="button" class="btn" id="wakeup-save">保存开机设置</button>
+        <span class="muted small" id="wakeup-save-state"></span>
+      </div>
+    </article>
+
+    <article class="card schedule-card">
+      <div class="card__head">
+        <div>
+          <p class="eyebrow">Shutdown</p>
+          <h2>定时关机</h2>
+        </div>
+        <label class="switch" for="shutdown-enabled">
+          <input type="checkbox" id="shutdown-enabled">
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__text">启用</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="shutdown-time">每天关机时间</label>
+        <input type="time" id="shutdown-time" class="time-input" step="60">
+      </div>
+
+      <dl class="kv kv--compact">
+        <dt>下次关机</dt><dd id="shutdown-next">—</dd>
+        <dt>临时关机</dt><dd id="shutdown-once-state">未设置</dd>
+      </dl>
+
+      <div class="field">
+        <label for="shutdown-once-at">临时关机（一次性，不影响每日计划）</label>
+        <div class="field__row">
+          <input type="datetime-local" id="shutdown-once-at" class="time-input" step="60">
+          <button type="button" class="btn" id="shutdown-once-set">设置</button>
+          <button type="button" class="btn btn--ghost" id="shutdown-once-clear" disabled>取消</button>
+        </div>
+      </div>
+
+      <p class="muted small">
+        关机由服务内置定时器触发（不依赖系统 cron），到点执行关机指令；失败会自动重试。
+      </p>
+      <div class="schedule-actions">
+        <button type="button" class="btn" id="shutdown-save">保存关机设置</button>
+        <button type="button" class="btn btn--ghost" id="shutdown-cancel">取消自动关机</button>
+        <span class="muted small" id="shutdown-save-state"></span>
+      </div>
+    </article>
+  </section>
+
+  <section class="card schedule-card schedule-card--danger" aria-label="立即关机">
+    <div class="card__head">
+      <div>
+        <p class="eyebrow">Danger</p>
+        <h2>立即关机</h2>
+      </div>
+      <span class="pill pill--error" id="shutting-pill" hidden>关机指令执行中…</span>
+    </div>
+    <p class="muted small">马上向系统发送关机指令，机器将立即断电关闭。请确认没有未保存的工作。</p>
+    <div class="schedule-actions">
+      <button type="button" class="btn btn--danger" id="shutdown-now">立即关机</button>
+      <span class="muted small" id="shutdown-now-state"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__head">
+      <div><p class="eyebrow">说明</p><h2>工作方式与权限</h2></div>
+    </div>
+    <dl class="kv">
+      <dt>定时开机</dt>
+      <dd>写入 RTC 硬件闹钟（<span id="rtc-device">—</span>），关机状态到点由硬件上电。后台看门狗每隔一段时间校验闹钟是否仍与配置一致，不一致自动重设；用户修改开机时间立即生效。</dd>
+      <dt>定时关机</dt>
+      <dd>服务进程内自维护的定时器轮询墙钟，到点执行关机指令；不依赖系统 cron。可临时设置一次性关机时刻，执行后自动恢复每日计划。</dd>
+      <dt>权限</dt>
+      <dd>设置闹钟与关机需要 root 权限，通过限定命令的 sudo 规则调用辅助脚本 <span id="helper-path">—</span> 完成；未安装时页面会显示错误且不会影响其他功能。</dd>
+      <dt>时区</dt>
+      <dd>所有时间按 <span id="schedule-timezone">—</span> 的本地时间解释。</dd>
+    </dl>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="/static/assets/pages/schedule.js?v={{ asset_version }}"></script>
+{% endblock %}

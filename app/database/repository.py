@@ -26,6 +26,7 @@ from app.database.models import (
     MeterSample,
     Sample,
     SchemaMeta,
+    Setting,
 )
 
 RAW_COLUMNS = ("ts_ms", "system_w", "cpu_w", "gpu_w")
@@ -184,6 +185,22 @@ class Repository:
                 },
             )
             session.execute(statement)
+
+    # ------------------------------------------------------------------ settings
+
+    def get_setting(self, key: str) -> str | None:
+        with self._session() as session:
+            row = session.get(Setting, key)
+            return row.value if row is not None else None
+
+    def set_setting(self, key: str, value: str, at: datetime) -> None:
+        with self._session() as session, session.begin():
+            row = session.get(Setting, key)
+            if row is None:
+                session.add(Setting(key=key, value=value, updated_at_ms=utc_ms(at)))
+            else:
+                row.value = value
+                row.updated_at_ms = utc_ms(at)
 
     def upsert_month_rows(self, rows: Iterable[dict[str, Any]]) -> None:
         rows = list(rows)

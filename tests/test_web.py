@@ -14,6 +14,7 @@ PAGES = {
     "/cpu": "/static/assets/pages/cpu.js",
     "/gpu": "/static/assets/pages/gpu.js",
     "/energy": "/static/assets/pages/energy.js",
+    "/schedule": "/static/assets/pages/schedule.js",
 }
 
 STATIC_ASSETS = [
@@ -23,6 +24,7 @@ STATIC_ASSETS = [
     "/static/assets/pages/cpu.js",
     "/static/assets/pages/gpu.js",
     "/static/assets/pages/energy.js",
+    "/static/assets/pages/schedule.js",
     "/static/vendor/echarts.min.js",
     "/static/favicon.svg",
 ]

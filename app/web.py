@@ -76,6 +76,11 @@ def energy_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "energy.html", _context(request, "energy", "能耗"))
 
 
+@router.get("/schedule", response_class=HTMLResponse)
+def schedule_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "schedule.html", _context(request, "schedule", "定时电源"))
+
+
 @router.get("/favicon.ico", include_in_schema=False)
 def favicon() -> FileResponse:
     return FileResponse(STATIC_DIR / "favicon.svg", media_type="image/svg+xml")

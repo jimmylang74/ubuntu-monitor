@@ -1,3 +1,5 @@
 # Managed by the power-monitor .deb package. Do not edit by hand.
-# The helper only prints RAPL energy counters; it never writes to sysfs.
+# The helpers only print RAPL energy counters and arm the RTC wake alarm /
+# power the machine off; they never touch anything else as root.
 power-monitor ALL=(root) NOPASSWD: /usr/lib/power-monitor/rapl-read
+power-monitor ALL=(root) NOPASSWD: /usr/lib/power-monitor/power-schedule

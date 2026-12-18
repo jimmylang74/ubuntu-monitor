@@ -126,3 +126,19 @@ history:
   cleanup_hour: 3
   # 历史接口最多返回点数
   max_points: 2000
+
+power_schedule:
+  # 定时开关机总开关；用户在网页“定时电源”页配置具体时间（默认开机 06:00、
+  # 关机 22:00），具体配置保存在数据库中，不写在本文件。
+  enabled: true
+  # root 辅助脚本路径，需配合限定 sudoers 规则安装：
+  #   sudo scripts/install-power-schedule.sh   （checkout 安装）
+  # deb 包安装时自动完成，路径为 /usr/lib/power-monitor/power-schedule。
+  helper: /usr/local/lib/power-monitor/power-schedule
+  rtc_device: /dev/rtc0
+  # RTC 闹钟看门狗周期（秒）：每隔多久校验一次系统闹钟是否仍与配置一致
+  check_interval: 120
+  # 关机定时器轮询周期（秒）：决定关机时刻的执行精度
+  shutdown_tick: 10
+  # 闹钟比对容差（秒），避免内核/rtcwake 的秒级舍入导致反复重设
+  alarm_tolerance_s: 5

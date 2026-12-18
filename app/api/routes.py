@@ -6,11 +6,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel
 
 from app import __version__
 from app.database.database import DatabaseUnavailable
 from app.runtime import Runtime
 from app.services.history_service import parse_series
+from app.services.power_schedule_service import ScheduleError
 
 router = APIRouter(prefix="/api/v1")
 root_router = APIRouter()
@@ -250,6 +252,7 @@ def config(request: Request) -> dict[str, Any]:
         },
         "electricity": cfg.electricity.model_dump(),
         "history": cfg.history.model_dump(),
+        "power_schedule": cfg.power_schedule.model_dump(),
     }
 
 
@@ -263,3 +266,64 @@ def diagnostics(request: Request) -> dict[str, Any]:
         payload["database"]["tables"] = None
         payload["database"]["error"] = str(exc)
     return payload
+
+
+# ------------------------------------------------------------------ power schedule
+
+
+class PowerScheduleUpdate(BaseModel):
+    """Partial update; only fields present in the request body are changed.
+
+    ``shutdown_once_at`` may be sent explicitly as ``null`` to cancel a
+    pending one-off shutdown.
+    """
+
+    wakeup_enabled: bool | None = None
+    wakeup_time: str | None = None
+    shutdown_enabled: bool | None = None
+    shutdown_time: str | None = None
+    shutdown_once_at: datetime | None = None
+
+    def changes(self) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        if self.wakeup_enabled is not None:
+            out["wakeup_enabled"] = self.wakeup_enabled
+        if self.wakeup_time is not None:
+            out["wakeup_time"] = self.wakeup_time
+        if self.shutdown_enabled is not None:
+            out["shutdown_enabled"] = self.shutdown_enabled
+        if self.shutdown_time is not None:
+            out["shutdown_time"] = self.shutdown_time
+        if "shutdown_once_at" in self.model_fields_set:
+            out["shutdown_once_at"] = (
+                self.shutdown_once_at.isoformat() if self.shutdown_once_at else None
+            )
+        return out
+
+
+@router.get("/power-schedule")
+def power_schedule(request: Request) -> dict[str, Any]:
+    """Current schedule plus live RTC/shutdown status for the UI."""
+    return _runtime(request).schedule.status()
+
+
+@router.put("/power-schedule")
+async def power_schedule_update(
+    request: Request, body: PowerScheduleUpdate
+) -> dict[str, Any]:
+    schedule = _runtime(request).schedule
+    try:
+        await schedule.update(body.changes())
+    except ScheduleError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return schedule.status()
+
+
+@router.post("/power-schedule/shutdown-now")
+async def power_schedule_shutdown_now(request: Request) -> dict[str, Any]:
+    """Manual immediate power-off (the web UI asks for confirmation first)."""
+    schedule = _runtime(request).schedule
+    ok, output = await schedule.shutdown_now()
+    if not ok:
+        raise HTTPException(status_code=502, detail=output or "shutdown command failed")
+    return {"ok": True, "detail": output or "shutdown initiated"}
