@@ -107,7 +107,7 @@ systemd 服务和硬件检测报告。根目录的 `build-deb.sh` 是 `scripts/p
 
 ```bash
 ./build-deb.sh                          # 产物在 dist/
-sudo apt install ./dist/power-monitor_0.1.0_amd64.deb
+sudo apt install ./dist/power-monitor_1.1.0_amd64.deb
 ```
 
 只更新代码后重启现有服务不受影响（`sudo systemctl restart power-monitor`）。

@@ -1,3 +1,19 @@
+power-monitor (1.1.0) noble; urgency=medium
+
+  * Scheduled power on/off ("定时电源" page /schedule): daily wakeup
+    (default 06:00) and shutdown (default 22:00), one-off temporary
+    shutdown, cancel auto-shutdown, and an immediate power-off action.
+  * In-process asyncio timer (no system cron): RTC wakealarm watchdog
+    re-arms/verifies the alarm every few minutes; shutdown timer fires
+    at the configured moment and retries on failure.
+  * User schedule persisted in a new SQLite settings table.
+  * New power-schedule root helper with scoped NOPASSWD sudoers rule
+    (scripts/install-power-schedule.sh); .deb packaging updated.
+  * New REST API: GET/PUT /api/v1/power-schedule and
+    POST /api/v1/power-schedule/shutdown-now.
+
+ -- Power Monitor Maintainers <power-monitor@localhost>  Thu, 18 Dec 2026 18:30:00 +0800
+
 power-monitor (0.1.0) noble; urgency=medium
 
   * Initial Ubuntu 24.04 amd64 package.
