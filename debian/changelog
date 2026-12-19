@@ -1,3 +1,14 @@
+power-monitor (1.1.1) noble; urgency=medium
+
+  * /schedule UI clarity: colour-code the RTC alarm state (green when
+    armed in RTC) and highlight the next shutdown time in red.
+  * Hide the realtime connection indicator on /schedule (the page polls
+    via REST, not the WebSocket, so it never left "Connecting").
+  * Remove the misleading "shutting down" badge; the backend keeps its
+    internal guard against duplicate shutdown commands.
+
+ -- Power Monitor Maintainers <power-monitor@localhost>  Sat, 19 Dec 2026 14:10:00 +0800
+
 power-monitor (1.1.0) noble; urgency=medium
 
   * Scheduled power on/off ("定时电源" page /schedule): daily wakeup

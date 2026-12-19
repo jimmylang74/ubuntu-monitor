@@ -22,7 +22,7 @@
 ## 安装
 
 ```bash
-sudo apt install ./dist/power-monitor_1.1.0_amd64.deb
+sudo apt install ./dist/power-monitor_1.1.1_amd64.deb
 ```
 
 或者双击 `.deb` 由 Ubuntu 软件中心安装。安装结束后：
@@ -94,7 +94,7 @@ sudo systemctl stop power-monitor
 sudo mkdir -p /var/lib/power-monitor/data
 sudo cp /home/<user>/code/power-monitor/data/power_monitor.db* /var/lib/power-monitor/data/
 sudo chown -R power-monitor:power-monitor /var/lib/power-monitor
-sudo apt install ./dist/power-monitor_1.1.0_amd64.deb
+sudo apt install ./dist/power-monitor_1.1.1_amd64.deb
 ```
 
 如果只是修改了项目代码并 `systemctl restart power-monitor`，则不受影响：现有 unit 未设置 `PM_DATA_DIR`，
