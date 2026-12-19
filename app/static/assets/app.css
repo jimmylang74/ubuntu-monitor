@@ -289,6 +289,12 @@ h2 {
 .muted { color: var(--muted); }
 .small { font-size: 0.78rem; }
 
+/* Inline text colour utilities (status emphasis in key/value lists). */
+.text--ok { color: var(--measured); }
+.text--warn { color: var(--estimated); }
+.text--danger { color: var(--danger); }
+.text--muted { color: var(--muted); }
+
 .page-heading {
   display: flex;
   align-items: flex-end;

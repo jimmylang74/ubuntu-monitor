@@ -28,6 +28,10 @@
       <a href="/schedule" class="{{ 'is-active' if page == 'schedule' else '' }}">定时电源</a>
     </nav>
 
+    {# The realtime connection indicator only makes sense on pages that stream
+       live telemetry over the WebSocket.  The schedule page polls via REST
+       instead, so showing "Connecting / 等待数据" there would be misleading. #}
+    {% if page != 'schedule' %}
     <div class="topbar__status">
       <span class="topbar__update" id="last-update" title="最后收到数据的时间">等待数据</span>
       <span class="conn" id="conn" data-state="connecting" role="status" aria-live="polite">
@@ -35,6 +39,7 @@
         <span id="conn-text">Connecting</span>
       </span>
     </div>
+    {% endif %}
   </header>
 
   <main class="page" id="main">

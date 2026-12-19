@@ -14,6 +14,18 @@ const ALARM_STATE_TEXT = {
   unknown: "未知",
 };
 
+// Text colour per alarm state, mirroring the alarm pill scheme: "set" is the
+// healthy green state; transitional ones read as a warning; hard failures as
+// danger.
+const ALARM_STATE_CLASS = {
+  set: "text--ok",
+  stale: "text--warn",
+  mismatch: "text--warn",
+  disabled: "text--muted",
+  unavailable: "text--danger",
+  error: "text--danger",
+};
+
 const state = {
   payload: null,
   loaded: false,
@@ -125,11 +137,10 @@ function renderStatus(payload) {
     alarmPill.className = className;
   }
 
-  const shutting = $("shutting-pill");
-  if (shutting) shutting.hidden = !payload.shutting_down;
-
   // Wakeup card status
-  text($("wakeup-alarm-state"), ALARM_STATE_TEXT[rtc.alarm_state] || rtc.alarm_state || "—");
+  const alarmStateEl = $("wakeup-alarm-state");
+  text(alarmStateEl, ALARM_STATE_TEXT[rtc.alarm_state] || rtc.alarm_state || "—");
+  if (alarmStateEl) alarmStateEl.className = ALARM_STATE_CLASS[rtc.alarm_state] || "";
   text($("wakeup-alarm-now"), rtc.wakealarm_at ? formatDateTime(rtc.wakealarm_at) : "无闹钟");
   text($("wakeup-next"), rtc.next_wakeup_at ? formatDateTime(rtc.next_wakeup_at) : "—");
 
@@ -137,7 +148,9 @@ function renderStatus(payload) {
   const nextShutdown = payload.next_shutdown_at
     ? formatDateTime(payload.next_shutdown_at)
     : "—";
-  text($("shutdown-next"), nextShutdown);
+  const shutdownNextEl = $("shutdown-next");
+  text(shutdownNextEl, nextShutdown);
+  if (shutdownNextEl) shutdownNextEl.className = payload.next_shutdown_at ? "text--danger" : "";
   const once = settings.shutdown_once_at;
   text(
     $("shutdown-once-state"),
@@ -304,8 +317,6 @@ function init() {
     try {
       await apiSend("POST", "/api/v1/power-schedule/shutdown-now");
       text($("shutdown-now-state"), "关机指令已发送，机器即将关闭…");
-      const pill = $("shutting-pill");
-      if (pill) pill.hidden = false;
       button.disabled = true;
       // The server is going down; stop refreshing so the page keeps its state.
       if (state.timer) {
